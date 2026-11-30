@@ -24,6 +24,13 @@ a Homebrew build that refuses `pip install` (PEP 668). `report.py` checks that i
 `--check`, and opens the menu. If the check refuses the keys (a wrong key, or one without read
 permission), it asks for them again, as often as it takes; `n` stops it.
 
+### Mac: run `menu` from Terminal, never double-click it
+
+macOS refuses to open a downloaded script on a double-click ("Apple could not verify 'menu' is
+free of malware") because `menu` is not signed by Apple. From Terminal it runs: open
+**Terminal**, type `cd ` (with a space), drag the unzipped folder onto the window, press
+**Enter**, then type `./menu` and press **Enter**. Having been refused once does not matter.
+
 ### Windows
 
 Install Python 3 from python.org with **Add python.exe to PATH** ticked. Then double-click

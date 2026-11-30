@@ -4815,7 +4815,7 @@ function fitPanes(){
 }
 // a pane grows to its full height only once its capture has loaded, so fit again then: fitted before,
 // the overflow the window scrolled by was not there yet to take off
-document.addEventListener("load",e=>{if(e.target.tagName==="IMG"&&e.target.closest("section:not(.hide) .scroller")){fitPanes();if(placeWait)placePut(placeWait);}},true);
+document.addEventListener("load",e=>{if(e.target.tagName==="IMG"&&e.target.closest("section:not(.hide) .scroller")){fitPanes();if(placeWait)placePut(placeWait);if(zoomWait)zoomPut();}},true);
 let drawerWas=null,navWas=null;
 // the nav open or folded: a width crossing 1280 redraws what follows it (the issue view's own
 // page list, open at 1920, retired into the nav)
@@ -4872,6 +4872,11 @@ function placeSet(L,q,x,y){const sc=L.sc;
   sc.scrollTop=q.edge==="top"?0:q.edge==="foot"?sc.scrollHeight:Math.round(L.oy+y*L.k-sc.clientHeight/2);
   sc.dataset.done="1";sc._sync=sc.scrollTop;}
 let placeWait=null;
+// CROSS-PAGE-ZOOM (uber's G3 proofread at dd1561c9, Important 1): a zoom asked for on a page just shown -- an area row
+// under another page, the inspector following its issue there, a glass on another page -- meets captures still loading,
+// whose pane is 0 px high: it zoomed by nothing and scrolled nowhere, so the old zoom sat at the new page's top with the
+// selected box off screen. It waits instead (the area's id and the view it was asked in) and runs once they have loaded
+let zoomWait=null;
 // the same panes (Maximize, Restore): each pane goes back to its own place, so the two sides keep the offset the reader
 // left between them. Another set of panes (a View switch): the lead pane takes the place, the other follows (syncScroll)
 function placePut(pl){if(!pl)return;const L=placeLead();if(!L)return;const scs=placeScs(),Ls=scs.map(placeOn).filter(Boolean);
@@ -4886,7 +4891,12 @@ function placePut(pl){if(!pl)return;const L=placeLead();if(!L)return;const scs=p
 // the one way a place is kept: save it, change the view (fn), fit the panes and the zoom to the new room (Fit width and
 // Fit height re-fit), put it back
 function keepPlace(fn){const pl=placeGet();fn();fitPanes();fitZoom();applyZoom();placePut(pl);}
-["wheel","pointerdown"].forEach(t=>addEventListener(t,()=>{placeWait=null;},{capture:true,passive:true}));
+["wheel","pointerdown"].forEach(t=>addEventListener(t,()=>{placeWait=null;zoomWait=null;},{capture:true,passive:true}));
+// CROSS-PAGE-ZOOM review M1/M2: a key press forgets a waiting zoom too (it runs before the key's own handler, so the key that
+// asks for a zoom still gets its own), and so does a capture that fails to load -- else the zoom stays armed and jumps the
+// view on some later, unrelated load
+addEventListener("keydown",()=>{zoomWait=null;},{capture:true,passive:true});
+document.addEventListener("error",e=>{if(e.target.tagName==="IMG"&&e.target.closest("section:not(.hide) .scroller"))zoomWait=null;},true);
 // MAXIMIZE-PAGE-VIEW: the "Page view" section, after the zoom: Maximize / Restore. A per-tab
 // transient, never a VSTATE choice: not in the URL or storage, so a reload never strands a reader without the header
 const maxOn=()=>document.body.classList.contains("maxview");
@@ -5442,6 +5452,7 @@ document.addEventListener("dblclick",e=>{
 function zoomToArea(r,sc,keepPop){
   if(!keepPop)closePop();   // keepPop: an inspector on the row's own issue, kept open as the row moves (areaPick)
   const scs=[...document.querySelectorAll("section:not(.hide) .scroller")],id=dzId(r);
+  zoomWait=null;if(scs.some(o=>[...o.querySelectorAll("img")].some(m=>!m.complete))){zoomWait={id,ctx:dzCtx()};return;}   // CROSS-PAGE-ZOOM
   if(dzBefore&&(dzBefore.ctx!==dzCtx()||dzBefore.set!==zoom))dzBefore=null;
   const pre=scs.map(o=>[o.scrollTop,o.scrollLeft]);
   // the slider's handle rides with the "before": a zoom there moves it to uncover the area
@@ -5465,6 +5476,14 @@ function zoomToArea(r,sc,keepPop){
   syncScroll(sc,scs);quiet(sc);if(mode==="slider"){slideAlign();slideUncover(r);}
   dzBefore.id=id;dzBefore.set=zoom;
 }
+// CROSS-PAGE-ZOOM: the waiting zoom, once the captures have loaded -- only in the view it was asked in, on the same area;
+// what was open when it was asked stays open (it was closed then, or kept, as the zoom asked), and the zoom is the place:
+// the panes are marked placed, as a put place marks them, so the capture's own onload (scrollToFocus, which runs after
+// this listener) does not scroll them back to the focused issue's first box
+function zoomPut(){const w=zoomWait;zoomWait=null;if(!w||w.ctx!==dzCtx())return;
+  const r=[...document.querySelectorAll("section:not(.hide) .scroller :is("+DZ_AREAS+")")].find(q=>dzId(q)===w.id),h=r&&dzOf(r);
+  if(!h)return;placeWait=null;zoomToArea(h[0],h[1],true);
+  if(!zoomWait)document.querySelectorAll("section:not(.hide) .scroller").forEach(o=>{o.dataset.done="1";});}
 // the area the nav's magnifying glass zooms to: the issue's first drawn area in the current view, top then left; null when
 // none can be zoomed to (not drawn, hidden by a toggle, or a view that does not zoom)
 function zoomAreaOf(i){

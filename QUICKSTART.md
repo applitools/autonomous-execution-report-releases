@@ -31,6 +31,10 @@ It writes these files into `out/`, named after the run and the first eight chara
 On a Mac: open **Terminal**, type `cd ` (with a space), drag this folder onto the window and
 press **Enter**. Every command below is typed in that window.
 
+Do not double-click `menu` in the Finder. macOS refuses it ("Apple could not verify 'menu' is
+free of malware") because it is a downloaded script that Apple has not signed. Typed in
+Terminal as `./menu`, the same file runs, even after a double-click was refused.
+
 ### On Windows
 
 1. Install Python 3 from [python.org](https://www.python.org/downloads/windows/). On the
