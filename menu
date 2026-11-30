@@ -1,0 +1,87 @@
+#!/usr/bin/env bash
+# The Python-only launcher: sets the tool up if it is not set up, checks the keys, opens the menu.
+# A key the check refuses (wrong, or without read permission) is asked for again, as often as it takes.
+set -u
+cd "$(dirname "$0")"
+
+say() { printf '\n  %s\n' "$*"; }
+
+# ask_keys [ACCOUNT]: asks for the account id (Enter keeps ACCOUNT) and the read key, and writes them into .env,
+# keeping every other line of it. Returns 1 when there is no answer left to read.
+ask_keys() {
+  local acct rkey
+  say "Account id: it is the accountId= value in any Autonomous address."
+  if [ -n "${1:-}" ]; then
+    read -r -p "  Account id [Enter keeps $1]: " acct || return 1
+    acct=${acct:-$1}
+  else
+    read -r -p "  Account id: " acct || return 1
+  fi
+  say "Read key: from Applitools, API key settings. It must have READ permission."
+  read -r -s -p "  Read key (typing is hidden): " rkey || return 1
+  echo
+  ( umask 077
+    { grep -sv -e '^APPLITOOLS_API_KEY=' -e '^APPLITOOLS_ACCOUNT_ID=' .env
+      printf 'APPLITOOLS_API_KEY=%s\nAPPLITOOLS_ACCOUNT_ID=%s\n' "$rkey" "$acct"; } > .env.new ) \
+    && mv .env.new .env && chmod 600 .env
+}
+
+# Windows consoles default to cp1252; the records' words are UTF-8. Harmless elsewhere.
+export PYTHONUTF8=1
+
+# The venv's python: .venv/bin/python3 on macOS and Linux, .venv/Scripts/python.exe under Git Bash on Windows.
+venv_py() {
+  if [ -x .venv/bin/python3 ]; then echo .venv/bin/python3
+  elif [ -x .venv/Scripts/python.exe ]; then echo .venv/Scripts/python.exe
+  else case $(uname -s) in MINGW*|MSYS*|CYGWIN*) echo .venv/Scripts/python.exe ;; *) echo .venv/bin/python3 ;; esac
+  fi
+}
+
+# A system Python 3: python3, else python (if it is 3), else Windows' py -3.
+find_python() {
+  if command -v python3 >/dev/null 2>&1 && python3 -c 'import sys' >/dev/null 2>&1; then echo python3
+  elif command -v python >/dev/null 2>&1 && python -c 'import sys; sys.exit(sys.version_info[0] != 3)' >/dev/null 2>&1; then echo python
+  elif command -v py >/dev/null 2>&1 && py -3 -c 'import sys' >/dev/null 2>&1; then echo "py -3"
+  else return 1
+  fi
+}
+
+py=$(venv_py)
+if [ ! -x "$py" ] || ! "$py" -c 'import reportlab, pikepdf, PIL, fastapi, uvicorn, curses' >/dev/null 2>&1; then
+  say "First run on this machine: setting up (a minute) …"
+  sys_py=$(find_python) || { say "Python 3 is not installed. Install Python 3 (python.org or Homebrew), then run this again."; exit 1; }
+  $sys_py -m venv .venv && py=$(venv_py) && "$py" -m pip install -q -r requirements.txt \
+    || { say "Setup failed; the lines above say why."; exit 1; }
+fi
+
+if ! grep -qs '^APPLITOOLS_API_KEY=.' .env; then
+  say "Applitools keys are not set up yet. I will ask for them once."
+  ask_keys || { say "No keys were entered. Run this again to set them up."; exit 1; }
+fi
+
+# The shell's own Applitools keys would shadow .env and make the check lie.
+unset APPLITOOLS_API_KEY APPLITOOLS_READ_KEY APPLITOOLS_WRITE_KEY APPLITOOLS_ACCOUNT_ID
+
+log=$(mktemp)
+while :; do
+  "$py" src/report.py --check > "$log" 2>&1
+  check=$?
+  [ "$check" -eq 0 ] && break
+  grep -v '^Setup is not complete' "$log"          # this launcher says what happens next, once
+  # Offer the keys again only when the keys are what failed: python and packages are not fixed by typing a key.
+  if [ "$check" -eq 1 ] && grep -qE '^ *FAIL +(key|APPLITOOLS_API_KEY|APPLITOOLS_ACCOUNT_ID)( |$)' "$log" \
+      && ! grep -qE '^ *FAIL +(python|packages)( |$)' "$log"; then
+    say "Applitools did not accept these keys (the FAIL line above says why)."
+    read -r -p "  Type the account id and read key again? [Y/n] " again || again=n
+    case $again in
+      [nN]*) ;;
+      *) ask_keys "$(sed -n 's/^APPLITOOLS_ACCOUNT_ID=//p' .env | tail -1)" && continue ;;
+    esac
+  fi
+  rm -f "$log"
+  say "Setup is not complete. Fix the FAIL line above (QUICKSTART.md, \"When it goes wrong\"), then run this again."
+  exit 1
+done
+rm -f "$log"
+
+exec "$py" src/menu.py "$@"

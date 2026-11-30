@@ -1,0 +1,9 @@
+# The Python-only deploy: the records, the results page, the CSVs, the menu, and the review page's server.
+reportlab>=4.0
+pikepdf>=8.0
+pillow>=10.0
+# the review server on FastAPI + uvicorn (src/review_asgi.py), pinned as the repo's requirements.txt pins them
+fastapi>=0.150,<0.151
+uvicorn>=0.54,<0.55
+# the menu's screen (src/tui.py) imports curses, which Windows' Python does not ship
+windows-curses; sys_platform == "win32"

@@ -1,0 +1,305 @@
+<!doctype html>
+<html lang="en"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>__TITLE__</title>
+<style>
+ :root{--ink:#1f2937;--muted:#6b7280;--line:#e5e7eb;--warn-bg:#fde68a;--warn-ink:#78350f;--unres-bg:#fef3c7;--pass-bg:#dcfce7;--pass-ink:#166534;--bad:#b91c1c}
+ body{font:14px/1.45 system-ui,sans-serif;color:var(--ink);margin:0;background:#fff}
+ main{max-width:1100px;margin:0 auto;padding:12px}
+ h1{font-size:15px;margin:0 0 8px;font-weight:600}
+ .bar{background:var(--warn-bg);color:var(--warn-ink);padding:10px 12px;border-radius:6px;font-weight:600;margin-bottom:4px}
+ .bar.v-failed,.bar.v-incomplete{background:#fecaca;color:#7f1d1d}.bar.v-passed,.bar.v-baseline-established{background:var(--pass-bg);color:var(--pass-ink)}
+ .vendor{color:var(--muted);font-size:12px;margin:0 0 10px}
+ .row{display:flex;gap:8px;padding:4px 6px;border-bottom:1px solid #eee;font-size:13px;align-items:baseline}
+ .row b{min-width:42px}.row .tx{flex:1;min-width:0;overflow-wrap:anywhere}.row .stat{margin-left:auto;white-space:nowrap}
+ .row.u{background:var(--unres-bg);font-weight:600}
+ .row.inner{padding-left:22px;color:#374151}.row.n{color:var(--muted);font-style:italic}
+ details.fold>summary,details.envs>summary{cursor:pointer;padding:4px 6px;border-bottom:1px solid #eee;font-size:13px;color:#374151;background:#f9fafb}
+ details.fold>.step{margin-left:14px}
+ .envs{margin:4px 0 8px 20px}
+ .env{border:1px solid #f59e0b;border-radius:6px;padding:8px;margin-bottom:8px}
+ .env.pass{border-color:var(--line)}
+ .envhead .st{font-weight:600;margin-left:6px}.envhead .ml{color:var(--muted);margin-left:8px;font-size:12px}
+ .imgs{display:flex;gap:8px;margin:6px 0}
+ .imgs figure{flex:1;margin:0;min-width:0}
+ .imgs img{width:100%;max-height:360px;object-fit:contain;object-position:top;background:#e5e7eb;border-radius:4px;display:block}
+ .imgs figcaption{font-size:11px;color:var(--muted)}
+ .crop{margin:6px 0}.cropcap{margin:2px 0;font-size:13px}
+ .cropimgs{display:flex;gap:8px;align-items:flex-start}.cropimgs figure{flex:1;margin:0;min-width:0}
+ .cropimgs img{display:block;width:auto;max-width:100%;height:auto;background:#e5e7eb;border-radius:4px}
+ .cropimgs figcaption{font-size:11px;color:var(--muted)}
+ .cropimgs figure.none{background:#f3f4f6;border-radius:4px;padding:6px;text-align:center}
+ .cropimgs figure.bad{background:#fef2f2;border:1px solid var(--bad)}.cropimgs figure.bad figcaption.problem{font-size:13px;color:var(--bad)}
+ details.full{margin:4px 0}details.full>summary{cursor:pointer;font-size:12px;color:var(--muted)}
+ .imgs figure.none{background:#f3f4f6;border-radius:4px;display:flex;align-items:center;justify-content:center;min-height:54px;padding:6px;text-align:center}
+ .problem{color:var(--bad);font-weight:600;margin:4px 0}
+ .imgs figure.bad{background:#fef2f2;border:1px solid var(--bad)}
+ .imgs figure.bad figcaption.problem{font-size:13px;color:var(--bad)}
+ .row .by{color:var(--muted);font-size:12px;margin-left:8px;white-space:nowrap}
+ .basis,.note{margin:2px 6px;font-size:12px;color:var(--muted)}
+ p.values,p.ranas{margin:2px 6px;font-size:12px}p.values>span:not(.rep){display:block}p.values .rep,p.ranas .rep{color:var(--muted)}
+ details.values-detail{margin:2px 6px;font-size:12px}details.values-detail>summary{cursor:pointer;color:var(--muted)}
+ details.values-detail .vlabel{font-weight:600;margin-top:4px}details.values-detail pre{font-family:ui-monospace,Menlo,Consolas,monospace;white-space:pre-wrap;word-break:break-word;margin:2px 0;padding:4px;background:#f6f7f9}
+ a{color:#1d4ed8}
+ dl.words{font-size:12px}dl.words dt{font-weight:600;margin-top:6px}dl.words dd{margin:0}
+
+ .filemenu{float:right;position:relative}.filemenu summary{cursor:pointer;padding:3px 10px;border:1px solid var(--line);border-radius:4px;background:#f9fafb;list-style:none}
+ .filemenu .items{position:absolute;right:0;z-index:5;background:#fff;border:1px solid var(--line);border-radius:4px;padding:4px;min-width:200px;box-shadow:0 2px 8px rgba(0,0,0,.15)}
+ .filemenu .items button{display:block;width:100%;text-align:left;border:0;background:none;padding:6px 8px;font:inherit;cursor:pointer}
+ .filemenu .items button:hover{background:#f3f4f6}
+ #finalresult{margin:6px 0;font-size:13px}#finalresult .mono,.mono{font-family:ui-monospace,monospace;overflow-wrap:anywhere}
+ .ctl,.localnote{margin:6px 0 0;font-size:12px}.ctl button,.localnote button{font:inherit;padding:2px 8px;border:1px solid #9ca3af;border-radius:4px;background:#fff;cursor:pointer;margin-right:4px}
+ .ctl button[aria-pressed="true"]{background:#dbeafe;border-color:#1d4ed8}.ctl button:disabled,.localnote button:disabled{opacity:.5;cursor:default}
+ .ctl .hint{color:var(--muted);margin:4px 0}.ctl .notes,.localnote .notes{margin:4px 0;padding-left:18px}
+ .ctl form,.localnote form{margin:6px 0;padding:6px;border:1px solid var(--line);border-radius:4px;background:#f9fafb}
+ .ctl textarea,.localnote textarea{display:block;width:100%;box-sizing:border-box;min-height:48px;margin:4px 0;font:inherit}
+ .ctl .ok,.localnote .ok{color:var(--pass-ink)}.localnote{border-top:1px dashed var(--line);padding-top:4px}
+ .imgs figure{position:relative}.imgs figure.drawable img{cursor:crosshair;touch-action:none}
+ .draft{position:absolute;border:2px solid #dc2626;background:rgba(220,38,38,.12);pointer-events:none;box-sizing:border-box}
+ @media(max-width:600px){.imgs,.cropimgs{flex-direction:column}.envs{margin-left:6px}.row{flex-wrap:wrap}}
+ @media print{
+  *{print-color-adjust:exact;-webkit-print-color-adjust:exact}
+  details:not(.full):not(.values-detail)::details-content{content-visibility:visible;display:block;height:auto}
+  details.full{display:none}
+  a[href^="http"]::after{content:" (" attr(href) ")";word-break:break-all}
+  a[href="#words"]::after{content:" (the section Words used in this record, at the end)"}
+  .filemenu{display:none}
+  .env{break-inside:avoid}
+  .crop,.cropimgs,.cropimgs figure,.imgs figure{break-inside:avoid}
+  .cropimgs img,.imgs img{break-inside:avoid}
+  .row,summary{break-inside:avoid}
+  details:not(.full):not(.values-detail)>summary::marker{content:"\25BC  "}
+  .step>*:not(:last-child):not(.envs){break-after:avoid}.step>.envs,.step>details.envs{break-before:avoid}
+  dl.words dt{break-after:avoid}dl.words dd{break-inside:avoid}
+}
+</style></head>
+<body><main>
+<details class="filemenu"><summary>File</summary><div class="items"><button type="button" id="refreshbtn">Refresh from Applitools</button><button type="button" id="finalbtn">Finalize</button></div></details>
+<h1>__TITLE__</h1>
+<div class="bar __BARCLASS__" id="verdict">__VERDICT__</div>
+<p class="vendor">Applitools status: __VENDOR__</p>
+<p class="vendor"><a href="#words">Words used in this record</a></p>
+__COUNTS__
+__IMAGELINE__
+<p id="finalresult" role="status"></p>
+__TIMELINE__
+<details class="words" id="words"><summary>Words used in this record</summary><dl class="words">__WORDS__</dl></details>
+<script id="model" type="application/json">__MODEL__</script>
+<script>
+ // Interactivity only. Folds are <details>; every claim above was rendered by Python. The page adds controls and
+ // posts what the reader types; whatever the server answers is what it shows.
+ // The words link opens the Words fold as well as scrolling to it.
+ (function(){
+  var w=document.getElementById('words');
+  if(!w)return;
+  document.querySelectorAll('a[href="#words"]').forEach(function(a){a.addEventListener('click',function(){w.open=true;});});
+  if(location.hash==='#words')w.open=true;
+ })();
+ document.querySelectorAll('details.fold').forEach(function(d){
+  d.addEventListener('toggle',function(){ d.setAttribute('data-open', d.open ? '1' : '0'); });
+ });
+(function(){
+  var MODEL=JSON.parse(document.getElementById('model').textContent);
+  var LABEL=MODEL.group_labels||{};
+  var GROUPS=Object.keys(LABEL);
+  function el(t,c,x){var e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e;}
+  // One answer: {ok, status, j (parsed JSON or {}), text}. A reply that cannot be read is never taken as success.
+  function reply(r){return r.text().then(function(t){var j={};try{j=JSON.parse(t);}catch(e){}
+   if(!j||typeof j!=='object')j={};return {ok:r.ok,status:r.status,j:j,text:t};});}
+  function down(e){return {ok:false,status:0,j:{},text:'',down:true};}
+  function send(url,body){
+   var o=body===undefined?{method:'POST'}:{method:'POST',headers:{'Content-Type':'application/json'},body:JSON.stringify(body)};
+   return fetch(url,o).then(reply,down);
+  }
+  function get(url){return fetch(url).then(reply,down);}
+  // A reason a reader can take in: the server's own sentence, else "HTTP <status>". Markup, and the text of a style
+  // or script, is never shown (an HTML error page from a proxy is not a reason).
+  var TAG=/<\/?(html|head|body|title|meta|link|style|script|h[1-6]|p|div|span|br|hr|a|b|i|u|em|strong|pre|code|ul|ol|li|table|thead|tbody|tr|td|th|img|form|input|button|center|font)(\s[^<>]*)?\/?>|<!--|<!doctype/i;
+  function plain(t){
+   if(typeof t!=='string'||TAG.test(t)||/&(#\d+|#x[0-9a-f]+|[a-z]+);/i.test(t))return '';
+   t=t.replace(/\s+/g,' ').trim();
+   if(t.length>400)t=t.slice(0,400).replace(/\s+\S*$/,'').replace(/[ ,;:]+$/,'')+'\u2026';
+   return t;
+  }
+  function why(a){
+   var e=a.j&&a.j.error?plain(a.j.error):'';
+   if(e)return e;
+   var t=/^\s*[\[{]/.test(a.text||'')?'':plain(a.text);     // a JSON body is not a sentence
+   if(t&&!a.ok)return t;
+   if(a.status&&!a.ok)return 'HTTP '+a.status;
+   if(a.down)return 'The server did not answer.';
+   return 'The server answered in a form this page could not read.';
+  }
+  function showNotes(ul,notes){
+   ul.textContent='';
+   (notes||[]).forEach(function(n){var li=el('li');li.appendChild(el('b',null,LABEL[n.group]||'Note'));li.appendChild(document.createTextNode(' '+(n.caption||'')));ul.appendChild(li);});
+  }
+  // The note form: a caption, Save and Cancel. A refusal shows the server's words and keeps the caption.
+  function noteForm(host,opts){
+   var f=el('form'),ta=el('textarea'),err=el('p','problem'),row=el('div');
+   ta.setAttribute('aria-label',opts.title);err.setAttribute('role','alert');
+   var save=el('button','save','Save'),cancel=el('button','cancel','Cancel');save.type='button';cancel.type='button';
+   row.appendChild(save);row.appendChild(cancel);
+   f.appendChild(el('p',null,opts.title));
+   if(opts.pick)f.appendChild(opts.pick);
+   f.appendChild(ta);f.appendChild(err);f.appendChild(row);host.appendChild(f);ta.focus();
+   function close(){f.remove();if(opts.onClose)opts.onClose();}
+   cancel.onclick=close;
+   save.onclick=function(){
+    var cap=ta.value.trim();err.textContent='';
+    if(!cap){err.textContent='Type the words of the note first.';return;}
+    save.disabled=true;
+    opts.save(cap).then(function(a){
+     save.disabled=false;
+     if(!a.ok||!Array.isArray(a.j.notes)){err.textContent=why(a);return;}
+     close();opts.saved(a.j);
+    });
+   };
+   return f;
+  }
+  // ---- Applitools notes: + Bug / + Comment per environment, boxed on the checkpoint image.
+  // The drag is ported from demo_page.html drawBox (not imported): a box in the image's own pixels.
+  function geom(img){
+   var q=img.getBoundingClientRect(),nw=img.naturalWidth,nh=img.naturalHeight,s=Math.min(q.width/nw,q.height/nh);
+   return {q:q,s:s,ox:(q.width-nw*s)/2,nw:nw,nh:nh};
+  }
+  function toImg(g,x,y){
+   return [Math.max(0,Math.min(g.nw,(x-g.q.left-g.ox)/g.s)),Math.max(0,Math.min(g.nh,(y-g.q.top)/g.s))];
+  }
+  var envUi=[];
+  document.querySelectorAll('.env[data-session]').forEach(function(env){
+   var figs=env.querySelectorAll('.imgs figure'),fig=figs[1],img=fig&&fig.querySelector('img');
+   var ctl=el('div','ctl'),bar=el('div'),hint=el('p','hint'),rerr=el('p','problem readerr'),ul=el('ul','notes'),slot=el('div'),btns={};
+   hint.hidden=true;
+   GROUPS.forEach(function(g){
+    var b=el('button',null,'+ '+LABEL[g]);b.type='button';b.setAttribute('aria-pressed','false');btns[g]=b;
+    if(!img){b.disabled=true;b.title='The checkpoint image is not shown, so no box can be drawn on it.';}
+    bar.appendChild(b);
+   });
+   ctl.appendChild(bar);ctl.appendChild(hint);ctl.appendChild(rerr);ctl.appendChild(ul);ctl.appendChild(slot);env.appendChild(ctl);
+   envUi.push({env:env,ul:ul,err:rerr});
+   var kind=null,formOpen=false;
+   function endDraw(){kind=null;hint.hidden=true;fig&&fig.classList.remove('drawable');
+    Object.keys(btns).forEach(function(g){btns[g].setAttribute('aria-pressed','false');});}
+   function clearDraft(){env.querySelectorAll('.draft').forEach(function(d){d.remove();});}
+   Object.keys(btns).forEach(function(g){
+    btns[g].onclick=function(){
+     if(!img||formOpen)return;
+     var fd=img.closest('details');if(fd)fd.open=true;   // the box is drawn on the Full image
+     if(kind===g){endDraw();return;}
+     endDraw();kind=g;btns[g].setAttribute('aria-pressed','true');fig.classList.add('drawable');
+     hint.textContent='Drag on the checkpoint image to box the difference. A click without a drag boxes the whole image.';hint.hidden=false;
+    };
+   });
+   function open(g,r,whole){
+    formOpen=true;
+    noteForm(slot,{
+     title:LABEL[g]+(whole?' on the whole checkpoint image':' on the boxed area')+' ('+r.join(', ')+')',
+     save:function(cap){return send('api/notes',{batch:env.dataset.batch,session:env.dataset.session,index:0,op:'create',note:{group:g,caption:cap,r:r}});},
+     saved:function(j){rerr.textContent='';showNotes(ul,j.notes);},
+     onClose:function(){formOpen=false;clearDraft();}
+    });
+   }
+   if(!img)return;
+   img.addEventListener('pointerdown',function(e){
+    if(!kind||e.button!==0||!img.naturalWidth)return;
+    var gm0=geom(img);if(e.clientX<gm0.q.left+gm0.ox||e.clientX>gm0.q.left+gm0.ox+gm0.nw*gm0.s||e.clientY>gm0.q.top+gm0.nh*gm0.s)return;   // the grey beside the image is not the image
+    e.preventDefault();
+    var g=kind,gm=geom(img),a=toImg(gm,e.clientX,e.clientY),d=el('div','draft'),fq=fig.getBoundingClientRect();
+    fig.appendChild(d);img.setPointerCapture(e.pointerId);
+    function box(ev){var b=toImg(gm,ev.clientX,ev.clientY);return [Math.min(a[0],b[0]),Math.min(a[1],b[1]),Math.abs(a[0]-b[0]),Math.abs(a[1]-b[1])];}
+    function paint(r){d.style.left=(gm.q.left+gm.ox+r[0]*gm.s-fq.left)+'px';d.style.top=(gm.q.top+r[1]*gm.s-fq.top)+'px';
+     d.style.width=(r[2]*gm.s)+'px';d.style.height=(r[3]*gm.s)+'px';}
+    function mv(ev){paint(box(ev));}
+    img.addEventListener('pointermove',mv);
+    img.addEventListener('pointerup',function(ev){
+     img.removeEventListener('pointermove',mv);
+     var r=box(ev).map(Math.round);
+     if(r[2]*gm.s<8&&r[3]*gm.s<8){d.remove();endDraw();open(g,[0,0,gm.nw,gm.nh],true);return;}   // a click: the whole image
+     if(r[2]*gm.s<8||r[3]*gm.s<8){d.remove();return;}
+     paint(r);endDraw();open(g,r,false);
+    },{once:true});
+   });
+  });
+  // ---- Notes kept with the record, on a step with no Applitools session.
+  var localUi={};
+  MODEL.steps.forEach(function(st){
+   if(st.target_kind!=='local')return;
+   var host=document.getElementById('step-'+st.id);if(!host)return;
+   var box=el('div','localnote'),ul=el('ul','notes'),rerr=el('p','problem readerr'),pick=el('select'),slot=el('div');
+   localUi[st.id]={ul:ul,err:rerr};
+   var add=el('button',null,'+ Note');add.type='button';
+   function form(){
+    pick.textContent='';pick.setAttribute('aria-label','Kind of note');
+    GROUPS.forEach(function(g){var o=el('option',null,LABEL[g]);o.value=g;pick.appendChild(o);});
+    add.disabled=true;
+    noteForm(slot,{title:'Note on step '+st.id+', kept with this record, not in Applitools',pick:pick,
+     save:function(cap){return send('api/flow-notes',{step:st.id,op:'create',note:{group:pick.value,caption:cap}});},
+     saved:function(j){showLocal(j.notes);},onClose:function(){add.disabled=false;}});
+   }
+   add.onclick=form;
+   box.appendChild(el('p','hint','Kept with this record, not in Applitools.'));box.appendChild(rerr);box.appendChild(ul);box.appendChild(add);box.appendChild(slot);host.appendChild(box);
+  });
+  function showLocal(notes){
+   Object.keys(localUi).forEach(function(id){localUi[id].err.textContent='';showNotes(localUi[id].ul,(notes||[]).filter(function(n){return String(n.step)===id;}));});
+  }
+  // Read every note the page shows, once on open and again after a rebuild. A read that fails says so, with the
+  // server's words, on the environment (or step) it concerns, and never reads as "no note".
+  function readNotes(){
+   envUi.forEach(function(u){
+    get('api/notes?batch='+encodeURIComponent(u.env.dataset.batch)+'&session='+encodeURIComponent(u.env.dataset.session)+'&index=0').then(function(a){
+     if(a.ok&&Array.isArray(a.j.notes)){u.err.textContent='';showNotes(u.ul,a.j.notes);}else u.err.textContent=MODEL.texts.notes_unread+' ('+why(a)+')';
+    });
+   });
+   if(Object.keys(localUi).length)get('api/flow-notes').then(function(a){
+    if(a.ok&&Array.isArray(a.j.notes))showLocal(a.j.notes);
+    else Object.keys(localUi).forEach(function(id){localUi[id].err.textContent=MODEL.texts.local_unread+' ('+why(a)+')';});
+   });
+  }
+  readNotes();
+  // ---- File menu
+  var fm=document.querySelector('.filemenu');
+  var out=document.getElementById('finalresult');
+  function saveBlob(name,blob){
+   var a=document.createElement('a'),u=URL.createObjectURL(blob);a.href=u;a.download=name;document.body.appendChild(a);a.click();a.remove();
+   setTimeout(function(){URL.revokeObjectURL(u);},60000);
+  }
+  document.getElementById('finalbtn').onclick=function(){
+   fm.open=false;out.className='';out.textContent='Finalizing…';
+   send('api/flow-finalize').then(function(a){
+    out.textContent='';
+    if(!a.ok||typeof a.j.name!=='string'||typeof a.j.sha256!=='string'||!a.j.name||!a.j.sha256){
+     out.className='problem';out.textContent='Not finalized: '+why(a);return;}
+    out.appendChild(document.createTextNode('Locked copy kept as '+a.j.name+' ('+a.j.path+'). File SHA-256: '));
+    out.appendChild(el('span','mono',a.j.sha256));
+    fetch('api/flow-finalized').then(function(r){return r.ok?r.blob().then(function(b){return {ok:true,b:b};}):reply(r);},down).then(function(d){
+     if(d.ok){saveBlob(a.j.name,d.b);return;}
+     out.appendChild(el('p','problem','The locked copy could not be downloaded: '+why(d)));
+    });
+   });
+  };
+  // Refresh: fetch the run again (api/fetch, streamed as demo_page.html does) and open the rebuilt page.
+  function stream(url,body){
+   return fetch(url,{method:'POST',headers:{'Content-Type':'application/json','Accept':'application/x-ndjson'},body:JSON.stringify(body)}).then(function(r){
+    if(!/ndjson/.test(r.headers.get('Content-Type')||''))return reply(r).then(function(a){return a.ok?{end:Object.assign({ok:true},a.j)}:{error:why(a)};});
+    var rd=r.body.getReader(),dec=new TextDecoder(),buf='',end=null;
+    function take(line){if(!line.trim())return;var o;try{o=JSON.parse(line);}catch(e){return;}
+     if('ok' in o)end=o;else if(typeof o.line==='string')out.textContent=o.line;}
+    function pump(){return rd.read().then(function(c){
+     if(c.done){take(buf);return end?{end:end}:{error:'the server stopped answering before the page was built; the page you had stays open.'};}
+     buf+=dec.decode(c.value,{stream:true});var parts=buf.split('\n');buf=parts.pop();parts.forEach(take);return pump();});}
+    return pump();
+   },function(){return {error:'The server did not answer.'};});
+  }
+  document.getElementById('refreshbtn').onclick=function(){
+   fm.open=false;out.className='';out.textContent='Fetching the run from Applitools…';
+   stream('api/fetch',{target:MODEL.run_id}).then(function(res){
+    var e=res.end;
+    if(res.error||!e||!e.ok){out.className='problem';out.textContent='Not refreshed: '+(res.error||(e&&e.error)||'the server did not say why');return;}
+    var u=e.url||'/';
+    Promise.all([u,location.pathname,'index.html'].map(function(f){return fetch(f,{cache:'reload'}).catch(function(){return null;});})).then(function(){location.assign(u);});
+   });
+  };
+ })();
+</script>
+</main></body></html>

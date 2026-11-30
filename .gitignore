@@ -1,0 +1,7 @@
+# Your keys, your virtualenv and the records you make stay out of git.
+.env
+.env.*
+.venv/
+out/
+__pycache__/
+*.pyc
